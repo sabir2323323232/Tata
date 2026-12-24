@@ -1,0 +1,6 @@
+{
+  "name": "Tata Marketplace",
+  "description": "Hyper-local marketplace connecting neighborhood grocery & kiryana stores, hotels & food spots, and cafes & snacks with real-time offers, pickup orders, rewards, and merchant tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
