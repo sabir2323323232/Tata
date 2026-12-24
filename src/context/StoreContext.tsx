@@ -197,22 +197,6 @@ interface StoreContextValue {
   reviewPasswordReset: (resetId: string, decision: 'approved' | 'rejected') => void;
   reviewWithdrawal: (withdrawalId: string, decision: 'paid' | 'rejected') => void;
   updatePlatformSettings: (updates: Partial<PlatformSettings>) => void;
-  adminDeleteBannerAd: (adId: string) => void;
-  adminDeleteOrder: (orderId: string) => void;
-  adminToggleShopVerified: (shopId: string) => void;
-  adminDeleteShop: (shopId: string) => void;
-  adminToggleUserVerified: (userId: string) => void;
-  adminUpdateUserWallet: (userId: string, balance: number) => void;
-  adminDeleteUser: (userId: string) => void;
-  adminDeleteProductComment: (productId: string, commentId: string) => void;
-  adminBroadcastNotification: (payload: {
-    title: string;
-    message: string;
-    recipientRole: 'customer' | 'owner';
-    city?: string;
-    village?: string;
-  }) => void;
-  adminDeleteNotification: (notificationId: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -1461,142 +1445,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [commit, showToast]
   );
 
-  const adminDeleteBannerAd = useCallback(
-    (adId: string) => {
-      commit((prev) => ({
-        ...prev,
-        bannerAds: prev.bannerAds.filter((a) => a.id !== adId),
-      }));
-      showToast('Banner ad deleted.', 'info');
-    },
-    [commit, showToast]
-  );
-
-  const adminDeleteOrder = useCallback(
-    (orderId: string) => {
-      commit((prev) => ({
-        ...prev,
-        orders: prev.orders.filter((o) => o.id !== orderId),
-      }));
-      showToast('Order removed.', 'info');
-    },
-    [commit, showToast]
-  );
-
-  const adminToggleShopVerified = useCallback(
-    (shopId: string) => {
-      commit((prev) => ({
-        ...prev,
-        shops: prev.shops.map((s) => (s.id === shopId ? { ...s, verified: !s.verified } : s)),
-      }));
-      showToast('Shop verification status updated.', 'success');
-    },
-    [commit, showToast]
-  );
-
-  const adminDeleteShop = useCallback(
-    (shopId: string) => {
-      commit((prev) => ({
-        ...prev,
-        shops: prev.shops.filter((s) => s.id !== shopId),
-        products: prev.products.filter((p) => p.shopId !== shopId),
-      }));
-      showToast('Shop and its listings removed.', 'info');
-    },
-    [commit, showToast]
-  );
-
-  const adminToggleUserVerified = useCallback(
-    (userId: string) => {
-      commit((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.id === userId ? { ...u, verified: !u.verified } : u)),
-      }));
-      showToast('User verification status updated.', 'success');
-    },
-    [commit, showToast]
-  );
-
-  const adminUpdateUserWallet = useCallback(
-    (userId: string, balance: number) => {
-      const safeBalance = Math.max(0, Math.round(balance));
-      commit((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.id === userId ? { ...u, walletBalance: safeBalance } : u)),
-      }));
-      showToast(`Wallet updated to PKR ${safeBalance.toLocaleString('en-PK')}.`, 'success');
-    },
-    [commit, showToast]
-  );
-
-  const adminDeleteUser = useCallback(
-    (userId: string) => {
-      commit((prev) => ({
-        ...prev,
-        users: prev.users.filter((u) => u.id !== userId),
-      }));
-      showToast('User account deleted.', 'info');
-    },
-    [commit, showToast]
-  );
-
-  const adminDeleteProductComment = useCallback(
-    (productId: string, commentId: string) => {
-      commit((prev) => ({
-        ...prev,
-        products: prev.products.map((p) =>
-          p.id === productId
-            ? { ...p, comments: p.comments.filter((c) => c.id !== commentId) }
-            : p
-        ),
-      }));
-      showToast('Review comment deleted.', 'info');
-    },
-    [commit, showToast]
-  );
-
-  const adminBroadcastNotification = useCallback(
-    (payload: {
-      title: string;
-      message: string;
-      recipientRole: 'customer' | 'owner';
-      city?: string;
-      village?: string;
-    }) => {
-      if (!payload.title.trim() || !payload.message.trim()) return;
-      commit((prev) => ({
-        ...prev,
-        notifications: [
-          {
-            id: generateId('notif'),
-            recipientRole: payload.recipientRole,
-            title: payload.title.trim(),
-            message: payload.message.trim(),
-            type: 'alert',
-            city: payload.city || undefined,
-            village: payload.village || undefined,
-            readBy: [],
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.notifications,
-        ],
-      }));
-      showToast(`Notification sent to all ${payload.recipientRole}s.`, 'success');
-    },
-    [commit, showToast]
-  );
-
-  const adminDeleteNotification = useCallback(
-    (notificationId: string) => {
-      commit((prev) => ({
-        ...prev,
-        notifications: prev.notifications.filter((n) => n.id !== notificationId),
-      }));
-      showToast('Notification deleted.', 'info');
-    },
-    [commit, showToast]
-  );
-
   return (
     <StoreContext.Provider
       value={{
@@ -1652,16 +1500,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         reviewPasswordReset,
         reviewWithdrawal,
         updatePlatformSettings,
-        adminDeleteBannerAd,
-        adminDeleteOrder,
-        adminToggleShopVerified,
-        adminDeleteShop,
-        adminToggleUserVerified,
-        adminUpdateUserWallet,
-        adminDeleteUser,
-        adminDeleteProductComment,
-        adminBroadcastNotification,
-        adminDeleteNotification,
       }}
     >
       {children}

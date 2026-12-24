@@ -10,7 +10,6 @@ import {
   Store,
   CheckCircle2,
   Package,
-  Lock,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CITIES, distanceKm, findVillageCoords, formatDistance } from '../data/locations';
@@ -514,9 +513,8 @@ export const RewardsWalletView: React.FC<{ onRequireAuth: () => void }> = ({ onR
 
 export const ProfileView: React.FC<{
   onSwitchToOwner: () => void;
-  onOpenAdmin: () => void;
   onOpenAuth: () => void;
-}> = ({ onSwitchToOwner, onOpenAdmin, onOpenAuth }) => {
+}> = ({ onSwitchToOwner, onOpenAuth }) => {
   const { currentUser, updateCurrentUserProfile, logout } = useStore();
   const [editing, setEditing] = useState(false);
   const [firstName, setFirstName] = useState(currentUser?.firstName || '');
@@ -534,14 +532,6 @@ export const ProfileView: React.FC<{
           actionLabel="Sign In or Register"
           onAction={onOpenAuth}
         />
-        <button
-          type="button"
-          onClick={onOpenAdmin}
-          className="w-full mt-4 py-2.5 text-xs font-medium text-[#52605A] hover:text-[#065F46] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <Lock className="w-3.5 h-3.5" />
-          Admin Panel
-        </button>
       </div>
     );
   }
@@ -677,15 +667,6 @@ export const ProfileView: React.FC<{
       >
         <LogOut className="w-4 h-4" />
         Sign Out
-      </button>
-
-      <button
-        type="button"
-        onClick={onOpenAdmin}
-        className="w-full py-2.5 text-xs font-medium text-[#52605A] hover:text-[#065F46] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-      >
-        <Lock className="w-3.5 h-3.5" />
-        Admin Panel
       </button>
     </div>
   );
