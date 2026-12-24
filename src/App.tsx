@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AppView, CustomerTab, UserRole } from './types/marketplace';
 import { CustomerHeader } from './components/Header';
@@ -15,14 +16,35 @@ import {
   ProfileView,
 } from './components/CustomerViews';
 import { OwnerDashboard } from './components/OwnerDashboard';
+import { AdminPanel } from './components/AdminPanel';
 import { AuthView } from './components/AuthView';
 import { ToastContainer } from './components/BrandUI';
 
+function isAdminUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return path === '/admin' || path.startsWith('/admin/') || hash === '#admin' || params.get('admin') === '1';
+}
+
 const MarketplaceShell: React.FC = () => {
   const { toasts, dismissToast, currentUser } = useStore();
-  const [view, setView] = useState<AppView>('customer');
+  const [view, setView] = useState<AppView>(() => (isAdminUrl() ? 'admin' : 'customer'));
   const [customerTab, setCustomerTab] = useState<CustomerTab>('home');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onUrlChange = () => {
+      if (isAdminUrl()) setView('admin');
+    };
+    window.addEventListener('hashchange', onUrlChange);
+    window.addEventListener('popstate', onUrlChange);
+    return () => {
+      window.removeEventListener('hashchange', onUrlChange);
+      window.removeEventListener('popstate', onUrlChange);
+    };
+  }, []);
 
   const handleAuthSuccess = (role: UserRole) => {
     if (role === 'shop_owner' || role === 'hotel_owner' || role === 'cafe_owner') {
@@ -45,6 +67,22 @@ const MarketplaceShell: React.FC = () => {
         <AuthView
           onSuccess={handleAuthSuccess}
           onCancel={() => setView('customer')}
+        />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  if (view === 'admin') {
+    return (
+      <>
+        <AdminPanel
+          onBackToMarketplace={() => {
+            if (window.location.hash === '#admin') {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            setView('customer');
+          }}
         />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
@@ -108,6 +146,7 @@ const MarketplaceShell: React.FC = () => {
         {customerTab === 'profile' && (
           <ProfileView
             onSwitchToOwner={() => setView('owner')}
+            onOpenAdmin={() => setView('admin')}
             onOpenAuth={() => setView('auth')}
           />
         )}
@@ -137,6 +176,14 @@ const MarketplaceShell: React.FC = () => {
               className="hover:text-[#11181C] cursor-pointer"
             >
               Owner Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('admin')}
+              className="hover:text-[#065F46] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Lock className="w-3 h-3" />
+              Admin
             </button>
           </div>
           <span>© {new Date().getFullYear()} Tata Marketplace</span>

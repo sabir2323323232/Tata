@@ -293,7 +293,7 @@ export interface MarketplaceState {
   settings: PlatformSettings;
 }
 
-export type AppView = 'customer' | 'owner' | 'auth';
+export type AppView = 'customer' | 'owner' | 'auth' | 'admin';
 export type CustomerTab = 'home' | 'nearby' | 'orders' | 'rewards' | 'profile';
 export type OwnerTab =
   | 'overview'
@@ -306,3 +306,14 @@ export type OwnerTab =
   | 'rewards'
   | 'ads'
   | 'profile';
+export type AdminTab =
+  | 'overview'
+  | 'approvals'
+  | 'orders'
+  | 'listings'
+  | 'shops'
+  | 'users'
+  | 'owner_tools'
+  | 'rewards'
+  | 'notifications'
+  | 'settings';
