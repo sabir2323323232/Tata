@@ -21,8 +21,14 @@ import { ToastContainer } from './components/BrandUI';
 const MarketplaceShell: React.FC = () => {
   const { toasts, dismissToast, currentUser } = useStore();
   const [view, setView] = useState<AppView>('customer');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [customerTab, setCustomerTab] = useState<CustomerTab>('home');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  const openAuth = (mode: 'login' | 'register' = 'login') => {
+    setAuthMode(mode);
+    setView('auth');
+  };
 
   const handleAuthSuccess = (role: UserRole) => {
     if (role === 'shop_owner' || role === 'hotel_owner' || role === 'cafe_owner') {
@@ -34,15 +40,29 @@ const MarketplaceShell: React.FC = () => {
   };
 
   const handleOpenProductFromNotif = (productId: string) => {
+    if (!currentUser) {
+      openAuth('login');
+      return;
+    }
     setView('customer');
     setCustomerTab('home');
     setSelectedProductId(productId);
+  };
+
+  const handleTabChange = (t: CustomerTab) => {
+    if (t !== 'home' && !currentUser) {
+      openAuth('login');
+      return;
+    }
+    setCustomerTab(t);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (view === 'auth') {
     return (
       <>
         <AuthView
+          initialMode={authMode}
           onSuccess={handleAuthSuccess}
           onCancel={() => setView('customer')}
         />
@@ -75,12 +95,9 @@ const MarketplaceShell: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#F6F8F6] text-[#11181C]">
       <CustomerHeader
         activeTab={customerTab}
-        onTabChange={(t) => {
-          setCustomerTab(t);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onTabChange={handleTabChange}
         onOpenProductFromNotif={handleOpenProductFromNotif}
-        onOpenAuth={() => setView('auth')}
+        onOpenAuth={openAuth}
       />
 
       <main className="flex-1">
@@ -88,12 +105,16 @@ const MarketplaceShell: React.FC = () => {
           <CustomerMarketplace
             selectedProductId={selectedProductId}
             onSelectProduct={setSelectedProductId}
-            onRequireAuth={() => setView('auth')}
+            onRequireAuth={() => openAuth('login')}
           />
         )}
         {customerTab === 'nearby' && (
           <NearbyShopsView
             onViewShopProduct={(productId) => {
+              if (!currentUser) {
+                openAuth('login');
+                return;
+              }
               setSelectedProductId(productId);
               setCustomerTab('home');
             }}
@@ -103,12 +124,12 @@ const MarketplaceShell: React.FC = () => {
           <MyOrdersView onBrowse={() => setCustomerTab('home')} />
         )}
         {customerTab === 'rewards' && (
-          <RewardsWalletView onRequireAuth={() => setView('auth')} />
+          <RewardsWalletView onRequireAuth={() => openAuth('login')} />
         )}
         {customerTab === 'profile' && (
           <ProfileView
             onSwitchToOwner={() => setView('owner')}
-            onOpenAuth={() => setView('auth')}
+            onOpenAuth={() => openAuth('login')}
           />
         )}
       </main>

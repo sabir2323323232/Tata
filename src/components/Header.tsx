@@ -20,7 +20,7 @@ interface HeaderProps {
   activeTab: CustomerTab;
   onTabChange: (tab: CustomerTab) => void;
   onOpenProductFromNotif: (productId: string) => void;
-  onOpenAuth: () => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
 export const CustomerHeader: React.FC<HeaderProps> = ({
@@ -63,12 +63,12 @@ export const CustomerHeader: React.FC<HeaderProps> = ({
     <>
       {/* Clean 3-zone Top Bar Contract */}
       <header className="sticky top-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#DFE5E1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Single stylish brand wordmark */}
           <button
             type="button"
             onClick={() => onTabChange('home')}
-            className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#065F46] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#065F46] rounded"
+            className="font-display text-base sm:text-2xl font-extrabold tracking-tight text-[#065F46] whitespace-nowrap truncate min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#065F46] rounded"
           >
             Tata Marketplace
           </button>
@@ -96,16 +96,16 @@ export const CustomerHeader: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Notification bell + Account action */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
-              className="relative p-2 rounded-lg text-[#52605A] hover:text-[#11181C] hover:bg-[#EEF2EF] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="relative p-1.5 sm:p-2 rounded-lg text-[#52605A] hover:text-[#11181C] hover:bg-[#EEF2EF] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               aria-label={`Notifications (${unreadCount} unread)`}
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-1 flex items-center justify-center rounded-full bg-[#B91C1C] text-white text-[9px] sm:text-[10px] font-semibold tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -115,18 +115,27 @@ export const CustomerHeader: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onTabChange('profile')}
-                className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#044C38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#044C38] rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-[110px] sm:max-w-none truncate cursor-pointer"
               >
                 {currentUser.firstName}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#044C38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Sign In
-              </button>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-[#065F46] bg-white border border-[#DFE5E1] hover:bg-[#EEF2EF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('register')}
+                  className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#044C38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Register
+                </button>
+              </div>
             )}
           </div>
         </div>

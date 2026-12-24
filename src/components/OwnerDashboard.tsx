@@ -87,13 +87,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [proofImg, setProofImg] = useState<string>('');
   const [copiedNum, setCopiedNum] = useState(false);
 
-  // Scoped data for current owner (if admin views, show primary owner's shop for easy demo inspection)
-  const effectiveOwnerId =
-    currentUser?.role === 'admin' ? 'user_owner_1' : currentUser?.id || '';
+  // Scoped strictly to the currently logged-in owner account
+  const effectiveOwnerId = currentUser?.id || '';
   const shop =
     currentShop ||
     state.shops.find((s) => s.ownerId === effectiveOwnerId) ||
-    state.shops[0];
+    null;
 
   const myProducts = state.products.filter(
     (p) => p.ownerId === effectiveOwnerId || (shop && p.shopId === shop.id)
@@ -569,6 +568,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </p>
                 </div>
               </div>
+
+              {currentUser && (
+                <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-[#F6F8F6] border border-[#DFE5E1] text-xs text-[#52605A]">
+                  Registered account: <span className="font-semibold text-[#11181C]">{currentUser.contact}</span>
+                  <span className="block mt-0.5">
+                    Once approved, only this registered email/phone can open your Owner Dashboard.
+                  </span>
+                </div>
+              )}
 
               {ownerSubscriptionStatus === 'pending' ? (
                 <div className="space-y-4">

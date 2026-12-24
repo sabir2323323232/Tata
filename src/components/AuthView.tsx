@@ -8,9 +8,16 @@ import { UserRole } from '../types/marketplace';
 interface AuthViewProps {
   onSuccess: (role: UserRole) => void;
   onCancel: () => void;
+  requireAuth?: boolean;
+  initialMode?: 'login' | 'register';
 }
 
-export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, onCancel }) => {
+export const AuthView: React.FC<AuthViewProps> = ({
+  onSuccess,
+  onCancel,
+  requireAuth = false,
+  initialMode = 'login',
+}) => {
   const {
     login,
     register,
@@ -20,7 +27,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, onCancel }) => {
     completePasswordReset,
   } = useStore();
 
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'verify'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'verify'>(initialMode);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
@@ -147,27 +154,19 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, onCancel }) => {
     setInfo('Password updated successfully. Please sign in.');
   };
 
-  const quickDemoLogin = async (email: string) => {
-    setError('');
-    setLoading(true);
-    const res = await login(email, 'demo1234');
-    setLoading(false);
-    if (res.ok && res.user) {
-      onSuccess(res.user.role);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F6F8F6] flex flex-col justify-center px-4 py-10">
       <div className="max-w-md w-full mx-auto">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="inline-flex items-center gap-1.5 text-sm text-[#52605A] hover:text-[#11181C] mb-6 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Marketplace
-        </button>
+        {!requireAuth && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-1.5 text-sm text-[#52605A] hover:text-[#11181C] mb-6 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Marketplace
+          </button>
+        )}
 
         <div className="bg-[#FFFFFF] border border-[#DFE5E1] rounded-2xl p-6 sm:p-8 shadow-sm">
           <div className="mb-6">
@@ -271,28 +270,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess, onCancel }) => {
               >
                 {loading ? 'Signing in…' : 'Sign In'}
               </button>
-
-              <div className="pt-5 mt-5 border-t border-[#EEF2EF]">
-                <p className="text-[11px] font-medium text-[#52605A] mb-2.5">
-                  Quick preview accounts (password: <span className="font-mono">demo1234</span>)
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => quickDemoLogin('customer@tatamarket.pk')}
-                    className="px-2 py-2 text-xs font-medium text-[#11181C] bg-[#F6F8F6] hover:bg-[#EEF2EF] border border-[#DFE5E1] rounded-lg cursor-pointer"
-                  >
-                    Customer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => quickDemoLogin('owner@tatamarket.pk')}
-                    className="px-2 py-2 text-xs font-medium text-[#11181C] bg-[#F6F8F6] hover:bg-[#EEF2EF] border border-[#DFE5E1] rounded-lg cursor-pointer"
-                  >
-                    Shop Owner
-                  </button>
-                </div>
-              </div>
             </form>
           )}
 

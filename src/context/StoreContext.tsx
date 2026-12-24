@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   MarketplaceState,
   UserAccount,
@@ -17,10 +17,11 @@ import {
   RewardRule,
   PlatformSettings,
   MainCategory,
+  SubscriptionRequest,
 } from '../types/marketplace';
 import { buildInitialSeedState, IMG_GROCERY, IMG_KARAHI, IMG_CHAI } from '../data/seedData';
 import { findVillageCoords } from '../data/locations';
-import { subscribeToMarketplace, pushMarketplaceState } from '../lib/firebase';
+import { subscribeToMarketplace, pushMarketplaceState, fetchInitialMarketplaceState } from '../lib/firebase';
 import { generateId, hashPassword, verifyPassword } from '../lib/helpers';
 import { ToastItem } from '../components/BrandUI';
 
@@ -77,14 +78,20 @@ function normalizeState(raw: Partial<MarketplaceState> | null): MarketplaceState
     ? (hasRealApprovedAd ? rawAds.filter((a) => !a.isPlatformDefault) : rawAds)
     : seed.bannerAds;
 
+  const DEMO_USER_IDS = new Set(['user_admin_1', 'user_owner_1', 'user_customer_1']);
+  const realUsers = normalizeArray<UserAccount>(raw.users).filter((u) => !DEMO_USER_IDS.has(u.id));
+  const realSubscriptions = normalizeArray<SubscriptionRequest>(raw.subscriptions).filter(
+    (s) => s.id !== 'sub_owner_1'
+  );
+
   return {
-    users: normalizeArray<UserAccount>(raw.users).length > 0 ? normalizeArray<UserAccount>(raw.users) : seed.users,
+    users: realUsers,
     shops: normalizeArray<Shop>(raw.shops).length > 0 ? normalizeArray<Shop>(raw.shops) : seed.shops,
     products: products.length > 0 ? products : seed.products,
     orders: normalizeArray<Order>(raw.orders),
     notifications,
     bannerAds,
-    subscriptions: normalizeArray(raw.subscriptions),
+    subscriptions: realSubscriptions,
     inventory: normalizeArray<InventoryItem>(raw.inventory),
     khata,
     loyalty: normalizeArray<LoyaltyCustomer>(raw.loyalty),
@@ -214,9 +221,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(SESSION_KEY) || 'user_customer_1';
+      const savedId = localStorage.getItem(SESSION_KEY);
+      if (!savedId || savedId === 'user_customer_1' || savedId === 'user_owner_1' || savedId === 'user_admin_1') {
+        return null;
+      }
+      return savedId;
     } catch {
-      return 'user_customer_1';
+      return null;
     }
   });
 
@@ -224,7 +235,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedVillage, setSelectedVillage] = useState<string>('Dagai');
   const [syncStatus, setSyncStatus] = useState<'connecting' | 'connected' | 'local'>('connecting');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const seededPasswordsRef = useRef(false);
 
   const showToast = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'info') => {
     const id = generateId('toast');
@@ -237,33 +247,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
-
-  // Ensure demo seeded users have real WebCrypto SHA-256 hashes (password: demo1234)
-  useEffect(() => {
-    if (seededPasswordsRef.current) return;
-    seededPasswordsRef.current = true;
-    const missingHash = state.users.some((u) => !u.passwordHash);
-    if (!missingHash) return;
-
-    (async () => {
-      const updatedUsers = await Promise.all(
-        state.users.map(async (u) => {
-          if (u.passwordHash) return u;
-          const { hash, salt } = await hashPassword('demo1234', u.passwordSalt || undefined);
-          return { ...u, passwordHash: hash, passwordSalt: salt };
-        })
-      );
-      setState((prev) => {
-        const next = { ...prev, users: updatedUsers };
-        try {
-          localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(next));
-        } catch {
-          // ignore quota error
-        }
-        return next;
-      });
-    })();
-  }, [state.users]);
 
   // Subscribe to Firebase Realtime Database (`sabi-3ea84`)
   useEffect(() => {
@@ -313,19 +296,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ? state.shops.find((s) => s.ownerId === currentUser.id || (currentUser.shopId && s.id === currentUser.shopId)) || null
     : null;
 
-  // Owner subscription status (admin email is always unlocked for testing)
+  // Owner subscription status — strictly locked until an approved payment matches this exact registered user/email
+  const currentContactLower = currentUser?.contact.trim().toLowerCase() || '';
   const ownerSubs = currentUser
     ? state.subscriptions
-        .filter((s) => s.ownerId === currentUser.id)
+        .filter(
+          (s) =>
+            s.ownerId === currentUser.id ||
+            (currentContactLower && s.ownerContact?.trim().toLowerCase() === currentContactLower)
+        )
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     : [];
   const latestSub = ownerSubs[0];
   const ownerSubscriptionStatus: 'none' | 'pending' | 'approved' | 'rejected' = latestSub
     ? latestSub.status
     : 'none';
-  const isOwnerUnlocked = Boolean(
-    currentUser && (currentUser.role === 'admin' || ownerSubscriptionStatus === 'approved')
-  );
+  const isOwnerUnlocked = Boolean(currentUser && ownerSubscriptionStatus === 'approved');
 
   // Sync default location when user logs in
   useEffect(() => {
@@ -339,17 +325,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const login = useCallback(
     async (contact: string, password: string) => {
       const needle = contact.trim().toLowerCase();
-      const user = state.users.find((u) => u.contact.trim().toLowerCase() === needle);
+      // Pull latest users from Firebase RTDB so accounts registered on any device can log in immediately
+      let activeState = state;
+      try {
+        const remote = await fetchInitialMarketplaceState();
+        if (remote) {
+          activeState = normalizeState(remote);
+          setState(activeState);
+          try {
+            localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(activeState));
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // fallback to latest cached state
+      }
+
+      const user = activeState.users.find((u) => u.contact.trim().toLowerCase() === needle);
       if (!user) {
-        return { ok: false, error: 'No account found with this email or phone number.' };
+        return { ok: false, error: 'No account found with this email or phone number. Please register first.' };
       }
-      // If hash wasn't hydrated yet on instant click, hydrate check for demo accounts
-      let valid = false;
-      if (!user.passwordHash && (user.id.startsWith('user_admin_') || user.id.startsWith('user_owner_') || user.id.startsWith('user_customer_'))) {
-        valid = password === 'demo1234';
-      } else {
-        valid = await verifyPassword(password, user.passwordSalt, user.passwordHash);
-      }
+      const valid = await verifyPassword(password, user.passwordSalt, user.passwordHash);
       if (!valid) {
         return { ok: false, error: 'Incorrect password. Please try again or use Forgot Password.' };
       }
@@ -362,13 +359,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast(`Welcome back, ${user.firstName}!`, 'success');
       return { ok: true, user };
     },
-    [state.users, showToast]
+    [state, showToast]
   );
 
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const needle = payload.contact.trim().toLowerCase();
-      if (state.users.some((u) => u.contact.trim().toLowerCase() === needle)) {
+      // Read latest Firebase RTDB state first so duplicates across devices are caught cleanly
+      let baseState = state;
+      try {
+        const remote = await fetchInitialMarketplaceState();
+        if (remote) {
+          baseState = normalizeState(remote);
+        }
+      } catch {
+        // use local state if offline
+      }
+
+      if (baseState.users.some((u) => u.contact.trim().toLowerCase() === needle)) {
         return { ok: false, error: 'An account with this email or phone number already exists.' };
       }
       const { hash, salt } = await hashPassword(payload.password);
@@ -427,11 +435,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdAt: new Date().toISOString(),
       };
 
-      commit((prev) => ({
-        ...prev,
-        users: [...prev.users, newUser],
-        shops: newShop ? [...prev.shops, newShop] : prev.shops,
-      }));
+      const nextState: MarketplaceState = {
+        ...baseState,
+        users: [...baseState.users, newUser],
+        shops: newShop ? [...baseState.shops, newShop] : baseState.shops,
+      };
+
+      setState(nextState);
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(nextState));
+      } catch {
+        // ignore quota errors
+      }
+      await pushMarketplaceState(nextState).catch(() => {
+        // remains safely cached locally if offline
+      });
 
       setCurrentUserId(newUser.id);
       try {
@@ -441,7 +459,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return { ok: true, code, user: newUser };
     },
-    [state.users, commit]
+    [state]
   );
 
   const verifyAccountCode = useCallback(

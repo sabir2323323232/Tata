@@ -267,31 +267,73 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
         </div>
       </section>
 
-      {/* Clean Banner Ads Carousel — Minimal text so the photo stays clear */}
+      {/* Clean Banner Ads Carousel — Minimal text + clickable Owner account to order */}
       {activeBanner && (
         <section aria-label="Featured promotions" className="relative rounded-2xl overflow-hidden border border-[#DFE5E1] bg-[#11181C]">
-          <div className="relative h-44 sm:h-60 lg:h-72 w-full">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              if (!currentUser) {
+                onRequireAuth();
+                return;
+              }
+              const ownerProduct = state.products.find(
+                (p) => p.shopId === activeBanner.shopId || p.ownerId === activeBanner.ownerId
+              );
+              if (ownerProduct) {
+                onSelectProduct(ownerProduct.id);
+              } else {
+                setShopNameFilter(activeBanner.shopName);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (!currentUser) {
+                  onRequireAuth();
+                  return;
+                }
+                const ownerProduct = state.products.find(
+                  (p) => p.shopId === activeBanner.shopId || p.ownerId === activeBanner.ownerId
+                );
+                if (ownerProduct) {
+                  onSelectProduct(ownerProduct.id);
+                } else {
+                  setShopNameFilter(activeBanner.shopName);
+                }
+              }
+            }}
+            className="relative h-44 sm:h-60 lg:h-72 w-full cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#065F46]"
+          >
             <SafeImage
               src={activeBanner.imageUrl}
               alt={activeBanner.title}
               fallbackLabel={activeBanner.shopName}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
-            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between gap-3">
+            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 flex items-end justify-between gap-2.5 sm:gap-3">
               <div className="text-white min-w-0">
-                <p className="text-[11px] sm:text-xs font-medium text-white/90 inline-flex items-center gap-1">
-                  <MapPin className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{activeBanner.village}, {activeBanner.city}</span>
-                </p>
-                <h2 className="font-display text-lg sm:text-2xl font-bold leading-snug truncate mt-0.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-medium text-white/95">
+                  <span className="inline-flex items-center gap-1 truncate">
+                    <Store className="w-3 h-3 shrink-0" />
+                    <span className="truncate font-semibold">{activeBanner.shopName}</span>
+                  </span>
+                  <span className="text-white/60">·</span>
+                  <span className="inline-flex items-center gap-1 truncate text-white/85">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{activeBanner.village}, {activeBanner.city}</span>
+                  </span>
+                </div>
+                <h2 className="font-display text-base sm:text-2xl font-bold leading-snug truncate mt-0.5">
                   {activeBanner.title}
                 </h2>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 {(activeBanner.priceHighlight || activeBanner.price) && (
-                  <span className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-white text-[#11181C] font-mono text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap">
+                  <span className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-white text-[#11181C] font-mono text-[11px] sm:text-sm font-semibold tabular-nums whitespace-nowrap">
                     {activeBanner.priceHighlight || formatPKR(activeBanner.price)}
                   </span>
                 )}
@@ -299,7 +341,10 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
                   <div className="hidden sm:flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setBannerIndex((prev) => (prev - 1 + approvedAds.length) % approvedAds.length)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBannerIndex((prev) => (prev - 1 + approvedAds.length) % approvedAds.length);
+                      }}
                       className="w-8 h-8 rounded-lg bg-black/35 hover:bg-black/55 text-white backdrop-blur-sm flex items-center justify-center cursor-pointer"
                       aria-label="Previous offer"
                     >
@@ -307,7 +352,10 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setBannerIndex((prev) => (prev + 1) % approvedAds.length)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBannerIndex((prev) => (prev + 1) % approvedAds.length);
+                      }}
                       className="w-8 h-8 rounded-lg bg-black/35 hover:bg-black/55 text-white backdrop-blur-sm flex items-center justify-center cursor-pointer"
                       aria-label="Next offer"
                     >
@@ -323,7 +371,10 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
             <div className="absolute top-3 right-3 flex items-center gap-1.5 sm:hidden">
               <button
                 type="button"
-                onClick={() => setBannerIndex((prev) => (prev - 1 + approvedAds.length) % approvedAds.length)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setBannerIndex((prev) => (prev - 1 + approvedAds.length) % approvedAds.length);
+                }}
                 className="w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center cursor-pointer"
                 aria-label="Previous offer"
               >
@@ -331,7 +382,10 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setBannerIndex((prev) => (prev + 1) % approvedAds.length)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setBannerIndex((prev) => (prev + 1) % approvedAds.length);
+                }}
                 className="w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center cursor-pointer"
                 aria-label="Next offer"
               >
@@ -382,7 +436,7 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
                 >
                   <button
                     type="button"
-                    onClick={() => onSelectProduct(product.id)}
+                    onClick={() => (currentUser ? onSelectProduct(product.id) : onRequireAuth())}
                     className="block relative aspect-square sm:aspect-[4/3] w-full bg-[#EEF2EF] overflow-hidden text-left cursor-pointer"
                   >
                     <SafeImage
@@ -405,7 +459,7 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onSelectProduct(product.id)}
+                      onClick={() => (currentUser ? onSelectProduct(product.id) : onRequireAuth())}
                       className="text-left mt-1 cursor-pointer"
                     >
                       <h3 className="font-display text-xs sm:text-sm font-bold text-[#11181C] group-hover:text-[#065F46] transition-colors leading-snug line-clamp-2">
@@ -444,7 +498,7 @@ export const CustomerMarketplace: React.FC<CustomerMarketplaceProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => onSelectProduct(product.id)}
+                          onClick={() => (currentUser ? onSelectProduct(product.id) : onRequireAuth())}
                           className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#52605A] hover:text-[#11181C] cursor-pointer"
                           aria-label={`Comments on ${product.title}`}
                         >
